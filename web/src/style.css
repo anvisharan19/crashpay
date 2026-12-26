@@ -1,0 +1,80 @@
+/* Colours come from the ₹500 note: stone grey paper, deep green ink. */
+:root {
+  --stone: #d5d8d6;
+  --paper: #f5f6f4;
+  --ink: #17302c;
+  --note: #366b62;
+  --dead: #a32a21;
+  --quiet: #50615d;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scrollbar-gutter: stable; }
+body { background: var(--stone); color: var(--ink); font: 400 17px/1.5 Mukta, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 40px 28px 28px; }
+
+.setup { margin-bottom: 32px; }
+h1 { font-size: clamp(30px, 4.4vw, 50px); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+select {
+  display: block; width: 100%; max-width: 900px; margin: 4px 0 20px; padding: 2px 40px 4px 0;
+  border: 0; border-bottom: 3px solid var(--ink); border-radius: 0; color: var(--dead);
+  font: 600 clamp(20px, 3vw, 34px)/1.3 Mukta, sans-serif; cursor: pointer;
+  appearance: none; background: no-repeat right 6px center / 20px
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'><path d='M2 2l8 8 8-8' fill='none' stroke='%2317302c' stroke-width='3'/></svg>");
+}
+option { font-size: 17px; color: var(--ink); background: var(--paper); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+button {
+  min-width: 170px; padding: 11px 30px; border: 0; border-radius: 6px; cursor: pointer;
+  background: var(--ink); color: #fff; font: 600 20px/1.3 Mukta, sans-serif;
+}
+button:hover:not(:disabled) { background: var(--note); }
+button:disabled, select:disabled { cursor: default; opacity: 0.6; }
+label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+input { width: 18px; height: 18px; accent-color: var(--ink); }
+:focus-visible { outline: 3px solid var(--note); outline-offset: 4px; }
+
+.lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.lane { background: var(--paper); padding: 24px; min-width: 0; }
+h2 { font-size: 25px; font-weight: 800; line-height: 1.2; }
+.lane header p { color: var(--quiet); }
+.lane header .verdict { min-height: 58px; margin-top: 8px; font-size: 19px; font-weight: 600; line-height: 1.35; }
+.lane header .good { color: #1c6a4c; }
+.bad, .lane header .bad { color: var(--dead); }
+
+.places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 10px; }
+.places.two { grid-template-columns: 1fr 1fr; }
+.place { background: #e3e7e4; padding: 13px; min-height: 236px; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
+.place.down { background: #34201e; color: #f1d9d5; }
+.place-name { display: flex; flex-direction: column; min-height: 66px; line-height: 1.25; }
+.place-name strong { font-size: 19px; }
+.place-name span { font-size: 15px; }
+.notes { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; }
+.amount { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.note {
+  display: grid; place-items: center; width: 78px; height: 35px; border-radius: 3px;
+  background: var(--note); color: #fff; font-size: 15px; font-weight: 600;
+  box-shadow: inset 0 0 0 3px var(--note), inset 0 0 0 4px #a9c7c0;
+  animation: arrive 0.35s ease-out;
+}
+.note.ghost { background: none; color: var(--dead); box-shadow: none; border: 2px dashed var(--dead); }
+@keyframes arrive { from { transform: translateY(-16px); opacity: 0; } }
+
+.missing { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; color: var(--dead); font-weight: 600; }
+table { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: 16px; line-height: 1.35; }
+caption { text-align: left; font-weight: 600; font-size: 17px; padding-bottom: 4px; }
+td { padding: 5px 12px 5px 0; vertical-align: top; }
+tr + tr td { border-top: 1px solid var(--stone); }
+td:first-child { width: 66px; color: var(--quiet); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td:nth-child(2) { width: 82px; font-weight: 600; white-space: nowrap; }
+.books { margin-top: 20px; font-weight: 600; }
+footer { margin-top: 20px; color: var(--quiet); font-size: 15px; }
+
+@media (max-width: 860px) {
+  .lanes { grid-template-columns: 1fr; }
+  main { padding: 26px 14px; }
+  .lane { padding: 16px; }
+  .place { padding: 9px; min-height: 210px; }
+  .note { width: 100%; max-width: 78px; }
+}
+@media (prefers-reduced-motion: reduce) { .note { animation: none; } }
