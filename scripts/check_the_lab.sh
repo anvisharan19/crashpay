@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Is the Crash Lab able to find bugs? This removes one protection from CrashPay at a time
-# (see breakages/) and expects the lab to notice every time.
+# (see breakages/) and expects the lab to notice within 300 scenarios.
 # Builds run one after another and at most two copies run together, to keep memory use low.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -26,12 +26,11 @@ prepare() {
 check() {
     local n=$(($1 + 11)) name=${names[$1]} out="$work/${names[$1]}.txt"
     in_dir "$1" start_stack "$n" || { echo "FAILED  $name: did not start"; return 1; }
-    in_dir "$1" in_stack "$n" exec -T crash-lab crash-lab run --version crashpay --count 100 >"$out" 2>/dev/null
+    in_dir "$1" in_stack "$n" exec -T crash-lab crash-lab run --version crashpay --count 300 --stop-on-failure >"$out" 2>/dev/null
     in_dir "$1" stop_stack "$n"
-    grep -q '^TOTAL' "$out" || { echo "FAILED  $name: the lab did not finish"; return 1; }
+    if grep -q '^scenario' "$out"; then echo "CAUGHT  $name by $(grep '^scenario' "$out")"; return 0; fi
     if grep -q '^TOTAL *0 of' "$out"; then echo "MISSED  $name"; return 1; fi
-    local line; line=$(grep '^crashpay:' "$out")
-    echo "CAUGHT  $name: failed $(awk '/^TOTAL/ { print $2, $3, $4 }' "$out") scenarios (${line#*runs, })"
+    echo "FAILED  $name: the lab did not finish"; return 1
 }
 
 status=0
