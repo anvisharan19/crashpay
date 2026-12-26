@@ -31,7 +31,8 @@ services:
     command: keep-running bank-a
     environment:
       DATABASE_URL: "postgresql://crashpay:${DB_PASSWORD:-crashpay}@bank-a-db/bank_a"
-      BANK_B_URL: "http://bank-b:8080"
+      # Bank A reaches Bank B through the lab, which can lose, repeat or delay a message.
+      BANK_B_URL: "${BANK_B_URL:-http://crash-lab:8080/link}"
       CRASHPAY_LAB: "1"
     ports: [ "127.0.0.1:${BANK_A_PORT:-8101}:8080" ]
     depends_on: { bank-a-db: { condition: service_healthy } }
@@ -44,6 +45,15 @@ services:
       CRASHPAY_LAB: "1"
     ports: [ "127.0.0.1:${BANK_B_PORT:-8102}:8080" ]
     depends_on: { bank-b-db: { condition: service_healthy } }
+
+  crash-lab:
+    <<: *bank
+    command: crash-lab
+    environment:
+      BANK_A_DATABASE_URL: "postgresql://crashpay:${DB_PASSWORD:-crashpay}@bank-a-db/bank_a"
+      BANK_B_DATABASE_URL: "postgresql://crashpay:${DB_PASSWORD:-crashpay}@bank-b-db/bank_b"
+    ports: [ "127.0.0.1:${LAB_PORT:-8100}:8080" ]
+    depends_on: { bank-a: { condition: service_healthy }, bank-b: { condition: service_healthy } }
 
   # Runs the tests against its own throwaway PostgreSQL: docker compose run --rm --build tests
   tests-db:

@@ -16,6 +16,6 @@ FROM ubuntu:24.04 AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends libpqxx-7.8t64 libcpp-httplib0.14t64 curl \
     && rm -rf /var/lib/apt/lists/* && useradd --system crashpay
 COPY docker/keep-running.sh /usr/local/bin/keep-running
-COPY --from=build /out/bank-a /out/bank-b /usr/local/bin/
+COPY --from=build /out/bank-a /out/bank-b /out/crash-lab /usr/local/bin/
 RUN chmod +x /usr/local/bin/keep-running
 USER crashpay

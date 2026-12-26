@@ -1,6 +1,7 @@
 #include "bank_b/transfers.hpp"
 #include "common/env.hpp"
 #include "common/http.hpp"
+#include "simple/simple_payment.hpp"
 
 int main() {
     Pool db(env("DATABASE_URL", ""), 32);
@@ -19,6 +20,9 @@ int main() {
         return json{{"decision", d.credited ? "CREDITED" : "REFUSED"}, {"reason", d.reason}, {"repeated", d.repeated}};
     }));
 
-    if (env("CRASHPAY_LAB", "0") == "1") http::add_lab_routes(server);
+    if (env("CRASHPAY_LAB", "0") == "1") {
+        http::add_lab_routes(server);
+        simple::add_credit_route(server, db);
+    }
     http::listen(server, 8080);
 }
