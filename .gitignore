@@ -1,0 +1,6 @@
+build/
+node_modules/
+web/dist/
+.env
+*.log
+results/tmp/
