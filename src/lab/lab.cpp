@@ -90,6 +90,11 @@ void Lab::post(const std::string& bank, const std::string& path, const json& bod
     if (!res || res->status != 200) throw std::runtime_error("the lab could not reach " + bank + path);
 }
 
+void Lab::ask_to_die(const std::string& bank, const json& when) {
+    // With a delay of 0 ms the bank can be dead before it answers, so silence is fine here.
+    connect(bank, 1).Post("/lab/kill", when.dump(), "application/json");
+}
+
 void Lab::set_up_faults(const Scenario& s, int restart_after_ms) {
     post(bank_a_, "/lab/disarm", json::object());
     post(bank_b_, "/lab/disarm", json::object());
@@ -98,8 +103,8 @@ void Lab::set_up_faults(const Scenario& s, int restart_after_ms) {
     const json at_random = {{"after_ms", s.crash_after_ms}, {"restart_after_ms", restart_after_ms}};
     if (is_point(crash::bank_a_points, s.crash)) post(bank_a_, "/lab/crash", at_point);
     if (is_point(crash::bank_b_points, s.crash)) post(bank_b_, "/lab/crash", at_point);
-    if (s.crash == "RANDOM_A" || s.crash == "RANDOM_BOTH") post(bank_a_, "/lab/kill", at_random);
-    if (s.crash == "RANDOM_B" || s.crash == "RANDOM_BOTH") post(bank_b_, "/lab/kill", at_random);
+    if (s.crash == "RANDOM_A" || s.crash == "RANDOM_BOTH") ask_to_die(bank_a_, at_random);
+    if (s.crash == "RANDOM_B" || s.crash == "RANDOM_BOTH") ask_to_die(bank_b_, at_random);
 }
 
 bool Lab::wait_until_finished(const std::string& run_id, int timeout_ms) {
