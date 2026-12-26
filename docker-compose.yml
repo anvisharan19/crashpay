@@ -1,0 +1,64 @@
+name: crashpay
+
+x-bank: &bank
+  build: { context: ., target: runtime }
+  image: crashpay
+  healthcheck:
+    test: curl -fs http://localhost:8080/health
+    interval: 1s
+    retries: 30
+
+x-db: &db
+  image: postgres:17-alpine
+  healthcheck:
+    test: pg_isready -h 127.0.0.1 -U crashpay
+    interval: 1s
+    retries: 60
+
+services:
+  bank-a-db:
+    <<: *db
+    environment: { POSTGRES_USER: crashpay, POSTGRES_PASSWORD: "${DB_PASSWORD:-crashpay}", POSTGRES_DB: bank_a }
+    volumes: [ "./sql/bank_a.sql:/docker-entrypoint-initdb.d/schema.sql:ro", "bank-a-data:/var/lib/postgresql/data" ]
+
+  bank-b-db:
+    <<: *db
+    environment: { POSTGRES_USER: crashpay, POSTGRES_PASSWORD: "${DB_PASSWORD:-crashpay}", POSTGRES_DB: bank_b }
+    volumes: [ "./sql/bank_b.sql:/docker-entrypoint-initdb.d/schema.sql:ro", "bank-b-data:/var/lib/postgresql/data" ]
+
+  bank-a:
+    <<: *bank
+    command: keep-running bank-a
+    environment:
+      DATABASE_URL: "postgresql://crashpay:${DB_PASSWORD:-crashpay}@bank-a-db/bank_a"
+      BANK_B_URL: "http://bank-b:8080"
+      CRASHPAY_LAB: "1"
+    ports: [ "127.0.0.1:${BANK_A_PORT:-8101}:8080" ]
+    depends_on: { bank-a-db: { condition: service_healthy } }
+
+  bank-b:
+    <<: *bank
+    command: keep-running bank-b
+    environment:
+      DATABASE_URL: "postgresql://crashpay:${DB_PASSWORD:-crashpay}@bank-b-db/bank_b"
+      CRASHPAY_LAB: "1"
+    ports: [ "127.0.0.1:${BANK_B_PORT:-8102}:8080" ]
+    depends_on: { bank-b-db: { condition: service_healthy } }
+
+  # Runs the tests against its own throwaway PostgreSQL: docker compose run --rm --build tests
+  tests-db:
+    <<: *db
+    profiles: [ tests ]
+    environment: { POSTGRES_USER: crashpay, POSTGRES_PASSWORD: crashpay, POSTGRES_DB: postgres }
+    tmpfs: [ /var/lib/postgresql/data ]
+
+  tests:
+    profiles: [ tests ]
+    build: { context: ., target: build }
+    command: /out/crashpay-tests
+    environment: { TEST_DATABASE_URL: "postgresql://crashpay:crashpay@tests-db/" }
+    depends_on: { tests-db: { condition: service_healthy } }
+
+volumes:
+  bank-a-data:
+  bank-b-data:
