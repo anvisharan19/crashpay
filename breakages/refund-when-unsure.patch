@@ -1,0 +1,13 @@
+diff --git a/src/bank_a/payments.cpp b/src/bank_a/payments.cpp
+index 062b2dd..0bb0eb0 100644
+--- a/src/bank_a/payments.cpp
++++ b/src/bank_a/payments.cpp
+@@ -80,7 +80,7 @@ Payments::Held Payments::hold(const std::string& id, const std::string& from, co
+ 
+ void Payments::ask_bank_b(const Payment& payment) {
+     const auto answer = bank_b_.send(payment.id, payment.to, payment.amount);
+-    if (!answer) return try_again_later(payment);
++    if (!answer) return finish(payment, {false, "No answer"});
+     crash::reached("A_AFTER_REPLY");
+     finish(payment, *answer);
+ }

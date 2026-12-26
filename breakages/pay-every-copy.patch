@@ -1,0 +1,13 @@
+diff --git a/src/bank_b/transfers.cpp b/src/bank_b/transfers.cpp
+index c2f2b5c..70b5a41 100644
+--- a/src/bank_b/transfers.cpp
++++ b/src/bank_b/transfers.cpp
+@@ -26,6 +26,8 @@ Decision Transfers::receive(const std::string& payment_id, const std::string& to
+             "SELECT to_account, amount, decision, reason FROM incoming WHERE payment_id = $1", payment_id);
+         if (old[0].as<std::string>() != to_account || old[1].as<std::int64_t>() != amount)
+             throw ApiError(409, "This payment ID was already used for a different payment");
++        if (credit) tx.exec_params("UPDATE account SET balance = balance + $2 WHERE id = $1", to_account, amount);
++        tx.commit();
+         return {old[2].as<std::string>() == "CREDITED", old[3].as<std::string>(), true};
+     }
+ 

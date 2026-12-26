@@ -4,6 +4,7 @@
 #include "bank_a/payments.hpp"
 #include "common/env.hpp"
 #include "common/http.hpp"
+#include "simple/simple_payment.hpp"
 
 namespace {
 json to_json(const Payment& p) {
@@ -27,7 +28,8 @@ void keep_recovering(Payments& payments) {
 int main() {
     Pool db(env("DATABASE_URL", ""), 32);
     db.wait_until_ready();
-    HttpBankBLink bank_b(env("BANK_B_URL", "http://bank-b:8080"));
+    const auto bank_b_url = env("BANK_B_URL", "http://bank-b:8080");
+    HttpBankBLink bank_b(bank_b_url);
     Payments payments(db, bank_b);
 
     for (int i = 0; i < 4; ++i) std::thread(keep_recovering, std::ref(payments)).detach();
@@ -51,6 +53,9 @@ int main() {
         return to_json(*p);
     }));
 
-    if (env("CRASHPAY_LAB", "0") == "1") http::add_lab_routes(server);
+    if (env("CRASHPAY_LAB", "0") == "1") {
+        http::add_lab_routes(server);
+        simple::add_payment_route(server, db, bank_b_url);
+    }
     http::listen(server, 8080);
 }
