@@ -1,0 +1,12 @@
+diff --git a/src/bank_a/payments.cpp b/src/bank_a/payments.cpp
+index 062b2dd..23f2f0b 100644
+--- a/src/bank_a/payments.cpp
++++ b/src/bank_a/payments.cpp
+@@ -70,7 +70,6 @@ Payments::Held Payments::hold(const std::string& id, const std::string& from, co
+         id, from, amount);
+     // The job is saved with the hold: either both exist after a crash or neither does.
+     // This request makes the first attempt itself, so recovery waits two seconds before stepping in.
+-    tx.exec_params("INSERT INTO job (payment_id, next_try_at) VALUES ($1, clock_timestamp() + interval '2 seconds')", id);
+     note(tx, id, "Money moved to the holding account");
+     crash::reached("A_BEFORE_HOLD_COMMIT");
+     tx.commit();

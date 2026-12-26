@@ -21,15 +21,16 @@ int run_from_command_line(const std::vector<std::string>& args) {
     std::uint64_t from = 1;
     int count = 50;
     std::string which = "both";
-    bool as_json = false;
+    bool as_json = false, stop_on_failure = false;
     for (std::size_t i = 0; i < args.size(); ++i) {
         const bool has_value = i + 1 < args.size();
         if (args[i] == "--from" && has_value) from = std::stoull(args[++i]);
         else if (args[i] == "--count" && has_value) count = std::stoi(args[++i]);
         else if (args[i] == "--version" && has_value) which = args[++i];
         else if (args[i] == "--json") as_json = true;
+        else if (args[i] == "--stop-on-failure") stop_on_failure = true;
         else {
-            std::cerr << "usage: crash-lab run [--from N] [--count N] [--version both|crashpay|simple] [--json]\n";
+            std::cerr << "usage: crash-lab run [--from N] [--count N] [--version both|crashpay|simple] [--json] [--stop-on-failure]\n";
             return 2;
         }
     }
@@ -63,6 +64,10 @@ int run_from_command_line(const std::vector<std::string>& args) {
             for (const auto& [kind, _] : seen) ++kinds[version][kind];
             if (failed && version == "crashpay") std::cerr << "CRASHPAY FAILED: " << run.dump() << "\n";
             all.push_back(run);
+            if (stop_on_failure && failed && version == "crashpay") {
+                std::cout << "scenario " << seed << ": " << run.at("problems")[0].at("kind").get<std::string>() << std::endl;
+                return 1;
+            }
         }
     }
     const auto audit = json::parse(lab.Get("/api/audit")->body);

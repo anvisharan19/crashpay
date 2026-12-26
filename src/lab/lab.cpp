@@ -4,11 +4,15 @@
 #include <thread>
 
 #include "common/crash_points.hpp"
+#include "common/env.hpp"
 #include "lab/judge.hpp"
 
 using Clock = std::chrono::steady_clock;
 
 namespace {
+// A payment that is still pending after this long counts as stuck.
+const int stuck_after_ms = std::stoi(env("LAB_STUCK_AFTER_MS", "20000"));
+
 void pause(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
 std::int64_t now_ms() {
@@ -154,7 +158,7 @@ json Lab::run(const Scenario& s, const std::string& version) {
     post(bank_a_, "/lab/disarm", json::object());
     post(bank_b_, "/lab/disarm", json::object());
 
-    wait_until_finished(run_id, 20000);
+    wait_until_finished(run_id, stuck_after_ms);
     const auto recovered = Clock::now();
     deliver_late_copies(run_id);
 
@@ -280,7 +284,7 @@ void Lab::play_demo(std::shared_ptr<Demo> demo) {
         pause(1200);
         wait_until_up();
     }
-    wait_until_finished(demo->id, 20000);
+    wait_until_finished(demo->id, stuck_after_ms);
     if (demo->scenario.network == "LATE_COPY") {
         deliver_late_copies(demo->id);
         demo->say("Network", "A late copy of the message reached Bank B");

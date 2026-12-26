@@ -2,7 +2,8 @@ name: crashpay
 
 x-bank: &bank
   build: { context: ., target: runtime }
-  image: crashpay
+  mem_limit: 256m
+  image: "${CRASHPAY_IMAGE:-crashpay}"
   healthcheck:
     test: curl -fs http://localhost:8080/health
     interval: 1s
@@ -10,6 +11,7 @@ x-bank: &bank
 
 x-db: &db
   image: postgres:17-alpine
+  mem_limit: 384m
   healthcheck:
     test: pg_isready -h 127.0.0.1 -U crashpay
     interval: 1s
@@ -52,6 +54,7 @@ services:
     environment:
       BANK_A_DATABASE_URL: "postgresql://crashpay:${DB_PASSWORD:-crashpay}@bank-a-db/bank_a"
       BANK_B_DATABASE_URL: "postgresql://crashpay:${DB_PASSWORD:-crashpay}@bank-b-db/bank_b"
+      LAB_STUCK_AFTER_MS: "${LAB_STUCK_AFTER_MS:-20000}"
     ports: [ "127.0.0.1:${LAB_PORT:-8100}:8080" ]
     depends_on: { bank-a: { condition: service_healthy }, bank-b: { condition: service_healthy } }
 

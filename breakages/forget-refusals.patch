@@ -1,0 +1,13 @@
+diff --git a/src/bank_b/transfers.cpp b/src/bank_b/transfers.cpp
+index c2f2b5c..f245735 100644
+--- a/src/bank_b/transfers.cpp
++++ b/src/bank_b/transfers.cpp
+@@ -14,6 +14,8 @@ Decision Transfers::receive(const std::string& payment_id, const std::string& to
+     else if (!account[0][0].as<bool>()) reason = "The shop's account is closed";
+     const bool credit = reason.empty();
+ 
++    if (!credit) return {false, reason, false};
++
+     // The primary key makes this the one place where a payment ID is decided.
+     // If another request is deciding the same ID right now, this waits for it.
+     const auto inserted = tx.exec_params(
