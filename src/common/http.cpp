@@ -64,7 +64,16 @@ void add_lab_routes(httplib::Server& server) {
 
 void listen(httplib::Server& server, int port) {
     std::cout << "listening on port " << port << std::endl;
-    if (!server.listen("0.0.0.0", port)) throw std::runtime_error("could not open the port");
+    int fd = -1;
+    server.set_socket_options([&fd](socket_t s) {
+        httplib::default_socket_options(s);
+        fd = s;
+    });
+    if (!server.bind_to_port("0.0.0.0", port)) throw std::runtime_error("could not open the port");
+    // The library lets only 5 new connections wait. More than that at once are dropped, and Linux tries
+    // again a second later, which is longer than Bank A waits. Calling listen again raises the limit.
+    ::listen(fd, 512);
+    if (!server.listen_after_bind()) throw std::runtime_error("the server stopped");
 }
 
 }  // namespace http
